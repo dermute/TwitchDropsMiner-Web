@@ -152,7 +152,7 @@ jobs:
           elif [ "${EVENT_NAME}" != "schedule" ] && [ "${EVENT_NAME}" != "workflow_dispatch" ]; then
             reason="the repository changed (${EVENT_NAME})"
           elif [ "${EVENT_SCHEDULE}" = "${WEEKLY_REBUILD_CRON}" ]; then
-            reason="it is the weekly rebuild, picking up OS package updates"
+            reason="it is the weekly rebuild, picking up OS and Chromium package updates"
           elif [ -z "${PUBLISHED_BUILD_ID}" ]; then
             reason="the published image does not record an upstream build"
           elif [ "${PUBLISHED_BUILD_ID}" != "${UPSTREAM_BUILD_ID}" ]; then
@@ -225,6 +225,7 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
+          no-cache-filters: ${{ (github.event.schedule == env.WEEKLY_REBUILD_CRON || inputs.force) && 'runtime' || '' }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
