@@ -174,6 +174,23 @@ Useful build arguments:
 - `DOCKER_IMAGE_VERSION` / `TDM_VERSION` — version strings for the image labels
   and the title bar.
 
+### Local Chrome sign-in trial
+
+Build the default image first, then build the trial with the current stable
+Google Chrome package. This uses a separate image tag and test volume.
+
+```sh
+docker build -t twitchdropsminer-web .
+docker build --no-cache -t twitchdropsminer-web:chrome-test contrib/chrome-test
+docker run --rm --name tdm-chrome-test -p 127.0.0.1:5800:5800 \
+    -v tdm-chrome-test-config:/config twitchdropsminer-web:chrome-test
+```
+
+Open <http://localhost:5800> and complete sign-in and any verification prompts.
+Check that the miner loads campaigns, then restart with the same test volume to
+verify that it reuses the saved session. Use a new test volume for each fresh
+sign-in test. This trial runs Chrome with its sandbox enabled.
+
 ## Troubleshooting
 
 **The web interface is up but the window is empty.** The miner is probably
@@ -187,8 +204,8 @@ next start reinstalls the miner and asks you to log in again.
 
 ## What this repository actually contains
 
-A Dockerfile, three shell scripts, and a favicon. The only thing taken from the
-upstream project is the release asset
+A Dockerfile, shell scripts, a local Chrome trial, and a favicon. The only thing
+taken from the upstream project is the release asset
 `Twitch.Drops.Miner.Linux.PyInstaller-<arch>.zip` — a single executable and its
 `manual.txt` — which the build downloads unmodified from the `dev-build` release
 and copies into the image. The favicon is converted from the upstream
