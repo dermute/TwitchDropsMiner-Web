@@ -5,8 +5,8 @@ web browser. No VM, no desktop, no X server on the host — just a container tha
 keeps mining 24/7 and a tab you open when you want to look at it.
 
 The image ships the official Linux build published by [DevilXD][tdm] and runs it
-on a virtual screen that is streamed to the browser over [noVNC][novnc]. Chromium
-is included for Twitch sign-in. The GUI plumbing is provided by
+on a virtual screen that is streamed to the browser over [noVNC][novnc]. Nothing
+is downloaded when a container starts. The GUI plumbing is provided by
 [jlesage/baseimage-gui][baseimage].
 
 ![The miner, running in a browser tab](screenshot.png)
@@ -33,16 +33,12 @@ docker compose up -d
 
 ## Logging in
 
-When the miner needs you to sign in, it opens Twitch in Chromium inside the
-container's noVNC desktop.
+The miner reuses a valid session from `/config/app/cookies.jar`. Keep the same
+`/config` volume when upgrading or restarting the container.
 
-1. Open the web interface. Use a trusted local connection or HTTPS when entering credentials.
-2. Sign in through the Chromium window and complete any verification prompts from Twitch.
-3. The miner closes the window after a successful sign-in and starts fetching campaigns.
-   If you close the window early, use the miner's **Login** button to try again.
-
-The miner restores valid sessions from `/config/app/cookies.jar` with the default
-configuration.
+Fresh or expired sessions require a browser launched by the current upstream
+miner. The default image is browser-free, so it cannot complete a fresh sign-in.
+The [local Chrome trial](#local-chrome-sign-in-trial) is available for testing.
 
 > [!CAUTION]
 > `cookies.jar` grants access to your Twitch account without a password. Treat
@@ -74,8 +70,8 @@ settings and the login survive both restarts and image updates.
 
 ## Staying up-to-date
 
-The image includes both the miner and Chromium. Update them by pulling a new
-image:
+The image is self-contained — miner included — and nothing is downloaded when a
+container starts. Updating the miner therefore means pulling a new image:
 
 ```sh
 docker compose pull && docker compose up -d
@@ -86,7 +82,7 @@ A workflow checks upstream's rolling `dev-build` release and the supported
 builds when either changed, so a new image usually appears within a day of
 DevilXD publishing one or jlesage updating the base image — and no image is
 published on the days neither changed. There is also a rebuild every Monday,
-which picks up Ubuntu and Chromium package updates.
+which picks up Ubuntu security updates.
 
 Which upstream build an image carries is recorded on the image itself, and is
 what the daily check compares against:
@@ -150,9 +146,6 @@ The most useful ones — the base image supports
 - **Do not expose port 5800 to the internet as-is.** Anyone who reaches it
   controls a browser-visible session that is logged into your Twitch account. Use
   `WEB_AUTHENTICATION`, a reverse proxy with authentication, or a VPN.
-- **Browser sandbox.** Chromium runs as the app user. If the container cannot
-  create the namespaces Chromium needs, it uses Docker's isolation with
-  Chromium's own sandbox disabled and logs that fallback.
 
 ## Architectures
 
@@ -165,8 +158,9 @@ upstream publishes.
 docker build -t twitchdropsminer-web .
 ```
 
-The build downloads the miner in a dedicated stage and installs native Chromium
-from the signed [XtraDeb package repository][xtradeb] in the runtime image.
+The build downloads the miner from the upstream release and copies it into the
+image, in a stage of its own — that download is the only network access the
+build needs beyond the base image.
 
 Useful build arguments:
 
@@ -193,7 +187,7 @@ next start reinstalls the miner and asks you to log in again.
 
 ## What this repository actually contains
 
-A Dockerfile, shell scripts, and a favicon. The only thing taken from the
+A Dockerfile, three shell scripts, and a favicon. The only thing taken from the
 upstream project is the release asset
 `Twitch.Drops.Miner.Linux.PyInstaller-<arch>.zip` — a single executable and its
 `manual.txt` — which the build downloads unmodified from the `dev-build` release
@@ -206,7 +200,6 @@ and copies into the image. The favicon is converted from the upstream
   packages it; all mining logic, the GUI, and the icon are theirs.
 - [jlesage/docker-baseimage-gui][baseimage] — the X server, noVNC and supervisor
   plumbing that make the GUI reachable from a browser.
-- [XtraDeb][xtradeb] — the native Ubuntu package for [Chromium][chromium].
 
 ## AI attribution
 
@@ -273,5 +266,3 @@ This project is not affiliated with Twitch, DevilXD, or jlesage.
 [baseimage]: https://github.com/jlesage/docker-baseimage-gui
 [baseimage-env]: https://github.com/jlesage/docker-baseimage-gui#environment-variables
 [novnc]: https://github.com/novnc/noVNC
-[chromium]: https://www.chromium.org/
-[xtradeb]: https://xtradeb.net/apps/chromium/

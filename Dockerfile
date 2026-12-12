@@ -33,10 +33,7 @@ RUN \
         findutils \
         jq \
         unzip && \
-    rm -rf /var/lib/apt/lists/* && \
-    curl -fsSL --retry 3 -o /tmp/xtradeb-apps.asc \
-        'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x5301FA4FD93244FBC6F6149982BB6851C64F6880' && \
-    chmod 0644 /tmp/xtradeb-apps.asc
+    rm -rf /var/lib/apt/lists/*
 
 COPY build-fetch-miner.sh /usr/local/bin/fetch-miner.sh
 
@@ -55,7 +52,7 @@ RUN \
 #
 # Build the image.
 #
-FROM docker.io/jlesage/baseimage-gui:${BASEIMAGE_VERSION} AS runtime
+FROM jlesage/baseimage-gui:${BASEIMAGE_VERSION}
 
 # Version of this Docker image, provided by the build workflow.
 ARG DOCKER_IMAGE_VERSION=
@@ -90,34 +87,9 @@ RUN \
         fonts-dejavu-core \
         fonts-noto-color-emoji
 
-# Install the native Chromium build used by the upstream miner for Twitch login.
-# Limit this third-party source to Chromium and its matching resource package.
-RUN \
-    --mount=type=bind,from=miner,source=/tmp/xtradeb-apps.asc,target=/usr/share/keyrings/xtradeb-apps.asc \
-    . /etc/os-release && \
-    printf '%s\n' \
-        'Types: deb' \
-        'URIs: https://ppa.launchpadcontent.net/xtradeb/apps/ubuntu' \
-        "Suites: ${VERSION_CODENAME}" \
-        'Components: main' \
-        'Signed-By: /usr/share/keyrings/xtradeb-apps.asc 5301FA4FD93244FBC6F6149982BB6851C64F6880' \
-        > /etc/apt/sources.list.d/xtradeb-apps.sources && \
-    printf '%s\n' \
-        'Package: chromium chromium-common' \
-        'Pin: release o=LP-PPA-xtradeb-apps' \
-        'Pin-Priority: 500' '' \
-        'Package: *' \
-        'Pin: release o=LP-PPA-xtradeb-apps' \
-        'Pin-Priority: -1' \
-        > /etc/apt/preferences.d/xtradeb-apps && \
-    add-pkg chromium util-linux && \
-    rm -f /etc/apt/sources.list.d/xtradeb-apps.sources \
-        /etc/apt/preferences.d/xtradeb-apps
-
 # Add files.
 COPY rootfs/ /
 COPY --from=miner /opt/tdm/app /opt/tdm/app
-RUN chromium --version
 
 # Generate and install favicons.  The icon is the one of the upstream project.
 COPY icon.png /tmp/app-icon.png
