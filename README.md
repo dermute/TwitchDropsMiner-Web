@@ -193,6 +193,12 @@ sign-in test. This trial runs Chrome with its sandbox enabled.
 
 ## Troubleshooting
 
+**Restart the miner from the browser.** Click **×** in the top-right corner of
+the miner window. With the default `KEEP_APP_RUNNING=1`, the miner relaunches in
+the same browser tab and keeps its saved settings and login. If the miner exits
+with an error, it waits `TDM_RESTART_DELAY` seconds before relaunching (300 by
+default). If the window is frozen and won't close, restart the container.
+
 **The web interface is up but the window is empty.** The miner is probably
 restarting. Check `docker logs twitch-drops-miner`.
 
