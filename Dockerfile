@@ -114,7 +114,9 @@ ENV \
     # Command line arguments passed to the miner.
     TDM_ARGS=-v \
     # Delay before the miner is restarted after it failed.
-    TDM_RESTART_DELAY=300
+    TDM_RESTART_DELAY=300 \
+    # Restart the miner after sustained high CPU usage.
+    TDM_CPU_WATCHDOG=1
 
 # Define mountable directories.
 VOLUME ["/config"]

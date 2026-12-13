@@ -108,6 +108,7 @@ not moved.
 | ------------------- | ------------- | --------------------------------------------------------------------------------------------- |
 | `TDM_ARGS`          | `-v`          | Arguments for the miner. `-v` reports warnings, `-vv` info, `-vvvv` debug; `--log` also writes `log.txt`. |
 | `TDM_RESTART_DELAY` | `300`         | Seconds to wait before restarting after the miner failed.                                      |
+| `TDM_CPU_WATCHDOG`  | `1`           | Restart the miner after five minutes at 90% of one CPU core or higher. Set to `0` to disable.     |
 | `TDM_DATA_DIR`      | `/config/app` | Where the miner is installed.                                                                  |
 
 ### Base image
@@ -197,7 +198,15 @@ sign-in test. This trial runs Chrome with its sandbox enabled.
 the miner window. With the default `KEEP_APP_RUNNING=1`, the miner relaunches in
 the same browser tab and keeps its saved settings and login. If the miner exits
 with an error, it waits `TDM_RESTART_DELAY` seconds before relaunching (300 by
-default). If the window is frozen and won't close, restart the container.
+default).
+
+**The miner is frozen and CPU usage is high.** With `KEEP_APP_RUNNING=1`, the
+watchdog checks the miner and its workers every five seconds. After five
+consecutive minutes at or above 90% of one CPU core, it logs the recovery in
+`docker logs twitch-drops-miner` and gives the miner 30 seconds to exit before
+force-stopping it. The miner reopens in the same browser tab and loads its saved
+settings. If the window freezes without sustained high CPU usage, restart the
+container manually.
 
 **The web interface is up but the window is empty.** The miner is probably
 restarting. Check `docker logs twitch-drops-miner`.
